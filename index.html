@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Quiz Terre du Milieu</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      background: #f6f7f9;
+    }
+
+    header {
+      background: #ffffff;
+      padding: 20px;
+      border-bottom: 1px solid #e6e8ee;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .meta {
+      font-size: 14px;
+      color: #555;
+      margin-top: 6px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e6e8ee;
+      border-radius: 10px;
+      padding: 16px;
+      margin: 14px 0;
+    }
+
+    .q-title {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .answers {
+      display: grid;
+      gap: 10px;
+    }
+
+    label.answer {
+      display: block;
+      padding: 10px;
+      border: 1px solid #e6e8ee;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    label.answer:hover {
+      background: #f3f4f8;
+    }
+
+    button {
+      padding: 10px 16px;
+      font-size: 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-reset {
+      background-color: #c62828;
+      color: white;
+    }
+
+    .btn-reset:hover {
+      background-color: #a61f1f;
+    }
+
+    .btn-result {
+      background-color: #2e7d32;
+      color: white;
+    }
+
+    .btn-result:hover {
+      background-color: #256428;
+    }
+
+    .resultBox {
+      border-left: 4px solid #2e7d32;
+      padding-left: 12px;
+    }
+
+    .small {
+      font-size: 13px;
+      color: #555;
+    }
+
+    .breakdown {
+      font-family: monospace;
+    }
+
+    .warn {
+      color: #c62828;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Quiz : quelle créature de la Terre du Milieu es-tu ?</h1>
+  <div class="meta">10 questions, 1 réponse par question. Résultat basé sur la lettre la plus fréquente.</div>
+</header>
+
+<main>
+
+  <!-- Bouton reset en haut -->
+  <div class="card">
+    <button type="button" id="btnReset" class="btn-reset">Réinitialiser</button>
+    <p class="small" id="status"></p>
+  </div>
+
+  <!-- Quiz -->
+  <form id="quiz"></form>
+
+  <!-- Bouton résultat en bas -->
+  <div class="card" style="text-align:center;">
+    <button type="button" id="btnScore" class="btn-result">Voir le résultat</button>
+  </div>
+
+  <!-- Résultat -->
+  <div class="card" id="resultCard" style="display:none;">
+    <div class="resultBox">
+      <h2 id="resultTitle"></h2>
+      <p id="resultText"></p>
+    </div>
+    <hr>
+    <p class="small"><strong>Comptage des réponses</strong></p>
+    <div class="breakdown" id="breakdown"></div>
+  </div>
+
+</main>
+
+<script>
+const QUESTIONS = [
+  ["1. Un week-end parfait, c’est plutôt…", [
+    ["A","Rester à la maison, bien manger, tranquille"],
+    ["B","Une balade dans la nature, calme et belle"],
+    ["C","Voir des amis, discuter, refaire le monde"],
+    ["D","Bricoler, construire, améliorer quelque chose"],
+    ["E","Dormir longtemps et éviter tout le monde"],
+    ["F","Se défouler, sans trop réfléchir"],
+    ["G","Fouiner, observer, faire des choses en douce"]
+  ]],
+  ["2. Ton plus grand défaut selon toi", [
+    ["A","Trop gourmand"],["B","Trop sensible"],["C","Trop fier"],
+    ["D","Trop têtu"],["E","Trop paresseux"],["F","Trop impulsif"],["G","Trop méfiant"]
+  ]],
+  ["3. Face à un conflit, tu…", [
+    ["A","Cherches à l’éviter"],["B","Prends du recul et réfléchis"],
+    ["C","Essaies de raisonner tout le monde"],["D","Tiens ta position quoi qu’il arrive"],
+    ["E","Grogn es mais ne fais rien"],["F","Exploses rapidement"],["G","Manipules pour t’en sortir"]
+  ]],
+  ["4. Ton rapport au confort", [
+    ["A","Indispensable, surtout pour manger"],["B","Agréable mais pas essentiel"],
+    ["C","Variable selon l’objectif"],["D","Le confort se mérite"],
+    ["E","Tu t’en fiches complètement"],["F","Inutile, tant qu’il y a de l’action"],["G","Le minimum vital suffit"]
+  ]],
+  ["5. Dans un groupe, tu es plutôt…", [
+    ["A","Le cœur chaleureux"],["B","La voix sage"],["C","Le médiateur"],
+    ["D","Le pilier solide"],["E","Celui qu’on oublie un peu"],["F","La force brute"],["G","L’observateur discret"]
+  ]],
+  ["6. Ta relation à la nature", [
+    ["A","Le jardin, les plantes utiles"],["B","Une connexion profonde"],
+    ["C","Une ressource à gérer"],["D","Une richesse à exploiter"],
+    ["E","Un endroit où te cacher"],["F","Un terrain de chasse"],["G","Un lieu à surveiller"]
+  ]],
+  ["7. Ton arme principale dans la vie", [
+    ["A","La gentillesse"],["B","L’intelligence"],["C","Le courage"],
+    ["D","La persévérance"],["E","La ruse passive"],["F","La force"],["G","La débrouille"]
+  ]],
+  ["8. Si tu devais partir à l’aventure", [
+    ["A","Avec un bon sac de provisions"],["B","Léger et discret"],["C","Par devoir"],
+    ["D","Bien équipé et préparé"],["E","À contrecœur"],["F","Sans plan"],["G","En restant dans l’ombre"]
+  ]],
+  ["9. Ce qui te met le plus en colère", [
+    ["A","Le gaspillage"],["B","La bêtise"],["C","L’injustice"],
+    ["D","Le mensonge"],["E","Être dérangé"],["F","La frustration"],["G","La trahison"]
+  ]],
+  ["10. Ta devise pourrait être…", [
+    ["A","Pourquoi se presser ?"],["B","Tout a un sens"],
+    ["C","Il faut faire ce qui est juste"],["D","Rien ne m’arrête"],
+    ["E","Laissez-moi tranquille"],["F","On verra après"],["G","Mieux vaut prévenir que guérir"]
+  ]]
+];
+
+const SPECIES = {A:"Hobbit",B:"Elfe",C:"Homme",D:"Nain",E:"Troll",F:"Orc",G:"Gobelin"};
+
+const quiz = document.getElementById("quiz");
+
+QUESTIONS.forEach((q,i)=>{
+  const card=document.createElement("div");
+  card.className="card";
+  card.innerHTML=`<div class="q-title">${q[0]}</div>`;
+  const answers=document.createElement("div");
+  answers.className="answers";
+  q[1].forEach(opt=>{
+    answers.innerHTML+=`<label class="answer">
+      <input type="radio" name="q${i}" value="${opt[0]}"> ${opt[0]}. ${opt[1]}
+    </label>`;
+  });
+  card.appendChild(answers);
+  quiz.appendChild(card);
+});
+
+document.getElementById("btnScore").onclick=()=>{
+  const counts={A:0,B:0,C:0,D:0,E:0,F:0,G:0};
+  for(let i=0;i<QUESTIONS.length;i++){
+    const v=document.querySelector(`input[name="q${i}"]:checked`);
+    if(!v){document.getElementById("status").innerHTML='<span class="warn">Réponds à toutes les questions.</span>';return;}
+    counts[v.value]++;
+  }
+  const winner=Object.keys(counts).reduce((a,b)=>counts[a]>counts[b]?a:b);
+  document.getElementById("resultTitle").textContent=SPECIES[winner];
+  document.getElementById("resultText").textContent="Tu es majoritairement : "+SPECIES[winner];
+  document.getElementById("breakdown").innerHTML=Object.entries(counts).map(e=>e[0]+": "+e[1]).join("<br>");
+  document.getElementById("resultCard").style.display="block";
+};
+
+document.getElementById("btnReset").onclick=()=>location.reload();
+</script>
+
+</body>
+</html>
